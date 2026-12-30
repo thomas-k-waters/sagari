@@ -28,13 +28,14 @@ The same structure can be passed as a Python dict to `ParameterSpace.from_dict`.
 
 Pass settings to `Campaign.create(..., **settings)`, or to `sagari init --settings settings.yaml` (with
 `--seed`, `--n-initial`, `--n-round`, `--converge-on` as shortcuts). They are stored in `campaign.yaml` and can be
-edited there between rounds. **The defaults are the adopted settings of the paper**, validated on two real
-campaigns (Section 4 of the paper), with three exceptions (see [Fixed constants](constants.md)):
-- Since version 1.0.1, `estimate.n_train_cap` is 1000 instead of the paper's 300.
-- Since version 1.1.0, the surrogates' prior level is capped (`estimate.level_cap` and `errorbars.level_cap`
-  10; the paper had no cap, `null`).
-- Since version 1.2.0, the models outside the training window that the surrogates predict below it are added
-  back at its top (`estimate.clip_window` and `errorbars.clip_window` true; the paper dropped them, `false`).
+edited there between rounds. **The defaults are the adopted settings of the paper**, validated on a synthetic benchmark and on reruns of two
+published analyses (Section 4 of the paper), with two exceptions (see [Fixed constants](constants.md)):
+- Since version 1.0.1, `estimate.n_train_cap` is 1000 instead of the paper's 300 during the search.
+- Since version 1.2.1, the models outside the training window that the surrogates predict below it are added back
+  at the window top (χ²_min + 30 σ_χ²), or at their own χ² if that is lower. The paper (Section 3.8) adds them at
+  the highest χ² of the window's models, as versions 1.2.0 did.
+
+The reruns of the paper also raised `errorbars.sd_tol` from 3 to 4 (Section 4.2 of the paper).
 
 Change them only for a reason.
 
@@ -51,15 +52,15 @@ Change them only for a reason.
 | `sampler.kernel` | matern52 | GP kernel (`rbf` is available, but fails on rough surfaces) |
 | `sampler.train_window` | 30 | fit the main GP to models within this × σ_χ² of the minimum |
 | `sampler.global_fraction` | 0.35 | share of each search round that continues the Sobol sequence |
-| `estimate.n_train_cap` | 1000 | most models the monitoring surrogate is fitted to (300 in the paper and v1.0.0) |
-| `estimate.level_cap` | 10 | cap on the monitoring surrogate's prior level, in units of the training range (`null` in the paper and before v1.1.0) |
-| `estimate.clip_window` | true | add back, at the top of the training window, the models outside it that the monitoring surrogate predicts below it (`false` in the paper and before v1.2.0) |
+| `estimate.n_train_cap` | 1000 | most models the monitoring surrogate is fitted to (300 in the paper's search and v1.0.0) |
+| `estimate.level_cap` | 10 | cap on the monitoring surrogate's prior level, in units of the training range (`null` before v1.1.0) |
+| `estimate.clip_window` | true | add back, at the top of the training window, the models outside it that the monitoring surrogate predicts below it (`false` before v1.2.0) |
 | `errorbars.n_round` | 128 | models per error-bar round |
 | `errorbars.n_profile` | 7 | points on each parameter's profile per round (the rest fill the region) |
 | `errorbars.n_train_cap` | 1000 | most models the inference surrogate is fitted to: raise it until the window decides |
-| `errorbars.level_cap` | 10 | the same cap for the inference surrogate (`null` in the paper and before v1.1.0) |
-| `errorbars.clip_window` | true | the same for the inference surrogate (`false` in the paper and before v1.2.0) |
-| `errorbars.sd_tol` | 3 | error bars are done when the latent sd at every interval end is at most this |
+| `errorbars.level_cap` | 10 | the same cap for the inference surrogate (`null` before v1.1.0) |
+| `errorbars.clip_window` | true | the same for the inference surrogate (`false` before v1.2.0) |
+| `errorbars.sd_tol` | 3 | error bars are done when the latent sd at every interval end is at most this (4 in the paper's reruns) |
 | `errorbars.frac` | 0.2 | … and the ends moved by less than this × the width during the round |
 | `errorbars.levels` | [4, 10] | the Δχ² levels whose ends are checked |
 | `errorbars.max_rounds` | 3 | most error-bar rounds |
@@ -68,14 +69,13 @@ Change them only for a reason.
 The fixed constants below these settings, and the reason for each, are listed in [Fixed constants](constants.md).
 
 Any other keyword of {py:func}`sagari.propose_round` can be added under `sampler` (for example
-`noise_diagnostic: false`, as in the paper's replays).
+`noise_diagnostic: false`, as in the archive replays of the original code).
 
 ## Round sizes and dimension
 
-The paper used an initial design of $4^d$ points (256 for its four-parameter campaigns, 64 for its
-three-parameter campaign without a black hole), the same density per parameter, and search rounds of half that.
+The paper uses an initial design of $4^d$ points (256 for four parameters) and search rounds of half that.
 Keep at least 64 initial points in any dimension: the surrogates need a few tens of finite models before their
-first fit. Smaller rounds mean more rounds (more wall-clock time) but not fewer models; in the paper's replays,
+first fit. Smaller rounds mean more rounds (more wall-clock time) but not fewer models; in archive replays of the original code,
 rounds of 64 for four parameters lost recovery in some seeds.
 
 ## Which parameters to watch

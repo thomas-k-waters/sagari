@@ -1,4 +1,4 @@
-"""Monitoring a campaign and deciding when the search stops (Section 3.6 of the paper).
+"""Monitoring a campaign and deciding when the search stops (Section 3.8 of the paper).
 
 With model-to-model scatter the lowest model is a poor estimator, so the campaign is monitored with a
 smoothed estimate: a GP with a pessimistic prior mean is fitted to the models, and its mean is turned into
@@ -32,9 +32,9 @@ def smoothed_estimate(table: pd.DataFrame, space, seed: int = 0, n_train_cap: in
     surrogate minimum; lo, hi: weighted quantiles), or None with fewer than 2 x dim + 2 finite models.
     Use the ``kernel`` and ``train_window`` of the campaign's sampler. ``feasibility=True`` also multiplies
     the weights by the probability, from the feasibility GP, of lying inside the training window (off in the
-    paper). ``level_cap``: the cap on the surrogate's prior level (:class:`sagari.gp.PessimisticGP`; None in
-    the paper). ``clip_window``: add back, at the top of the training window, the models outside it that the
-    surrogate predicts below it (:func:`sagari.gp.fit_clipped`; False in the paper).
+    paper). ``level_cap``: the cap on the surrogate's prior level (:class:`sagari.gp.PessimisticGP`; None before
+    1.1.0). ``clip_window``: add back, at the top of the training window, the models outside it that the
+    surrogate predicts below it (:func:`sagari.gp.fit_clipped`; False before 1.2.0).
     """
     space = as_space(space)
     finite = table[np.isfinite(table["chi2"])]
@@ -50,8 +50,9 @@ def smoothed_estimate(table: pd.DataFrame, space, seed: int = 0, n_train_cap: in
     keep, win_scatter = training_window(X, best["chi2"].values, dim, seed, train_window, kernel)
     X, best = X[keep], best[keep]
     limit = float(best["chi2"].max() - best["chi2"].min()) if win_scatter is not None else thr
+    top = float(best["chi2"].min() + train_window * max(win_scatter, 1.0)) if win_scatter is not None else None
     gp = fit_clipped(X, best, usable, space, chi2_min + thr, seed, kernel,
-                     clip=clip_window and train_window is not None, level_cap=level_cap)
+                     clip=clip_window and train_window is not None, level_cap=level_cap, window_top=top)
     T = max(1.0, float(np.sqrt(gp.kernel_.k2.noise_level) * gp.scale)) if temperature is None else temperature
 
     rng = np.random.default_rng([seed, 4242, len(finite)])
@@ -102,7 +103,7 @@ def estimate_moved(prev: dict, cur: dict, space) -> dict:
 
 
 def estimate_converged(history: list, space, frac: float = 0.2, patience: int = 1, min_rounds: int = 2) -> bool:
-    """The stopping rule (Section 3.6): True when, in each of the last ``patience`` rounds, both ends of
+    """The stopping rule (Section 3.8): True when, in each of the last ``patience`` rounds, both ends of
     every range of ``space`` (pass :meth:`ParameterSpace.subspace` for the parameters that matter) moved
     by less than ``frac`` x its width, and ``history`` (round 0 plus the refinement rounds, one estimate
     each) holds at least ``min_rounds`` refinement rounds. Stability alone can come early, in the wrong

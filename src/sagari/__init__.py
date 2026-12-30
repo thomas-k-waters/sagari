@@ -2,8 +2,8 @@
 
 Adaptive Gaussian-process sampling for orbit-superposition modeling and other expensive, noisy chi2 surfaces.
 
-The method of Waters & Gultekin (2026), "Schwarzschild Orbit-library Modeling with an Order of Magnitude
-Fewer Models": a scrambled-Sobol initial design, refinement rounds by feasibility-weighted Expected
+The method of Waters & Gultekin (2026, arXiv:2612.33590), "Schwarzschild Orbit-library Modeling with an
+Order of Magnitude Fewer Models: Adaptive Gaussian-process Sampling": a scrambled-Sobol initial design, refinement rounds by feasibility-weighted Expected
 Improvement under a Gaussian-process surrogate with an explicit term for the model-to-model scatter of chi2,
 a stopping rule on smoothed parameter ranges, error-bar rounds that test the surrogate out of sample, and a
 posterior sampled on the final surrogate. It needs only the parameters and chi2 of each model, so it can

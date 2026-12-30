@@ -1,4 +1,5 @@
-# Every campaign setting with the value adopted in Waters & Gultekin (2026); these are also the defaults.
+# Every campaign setting with the value adopted in Waters & Gultekin (2026, arXiv:2612.33590). They are the defaults
+# except estimate.n_train_cap (300 in the paper's search, 1000 by default). The paper's reruns raised sd_tol to 4.
 # Use with:  sagari init my_campaign --space space_m86.yaml --settings settings_paper.yaml
 seed: 20260817
 n_initial: 256

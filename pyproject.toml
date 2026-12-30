@@ -61,6 +61,7 @@ sagari = "sagari.cli:main"
 "Homepage" = "https://github.com/thomas-k-waters/sagari"
 "Bug Tracker" = "https://github.com/thomas-k-waters/sagari/issues"
 "Documentation" = "https://sagari.readthedocs.io"
+"Paper" = "https://arxiv.org/abs/2612.33590"
 
 [tool.setuptools.packages.find]
 where = ["src"]

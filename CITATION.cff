@@ -11,9 +11,9 @@ authors:
     given-names: Kayhan
     affiliation: University of Michigan
     orcid: "https://orcid.org/0000-0002-1146-0198"
-version: 1.2.0
+version: 1.2.1
 doi: "10.5281/zenodo.23386326"
-date-released: "2026-11-04"
+date-released: "2026-12-30"
 url: "https://github.com/thomas-k-waters/sagari"
 license: MIT
 keywords:
@@ -35,7 +35,12 @@ preferred-citation:
       given-names: Thomas K.
     - family-names: Gültekin
       given-names: Kayhan
-  title: "Schwarzschild Orbit-library Modeling with an Order of Magnitude Fewer Models: Adaptive Gaussian-process Sampling and a Case Study of M 86"
-  journal: "The Astrophysical Journal"
+  title: "Schwarzschild Orbit-library Modeling with an Order of Magnitude Fewer Models: Adaptive Gaussian-process Sampling"
+  journal: "arXiv e-prints"
   year: 2026
-  notes: "submitted"
+  month: 12
+  identifiers:
+    - type: other
+      value: "arXiv:2612.33590"
+  doi: "10.48550/arXiv.2612.33590"
+  url: "https://arxiv.org/abs/2612.33590"

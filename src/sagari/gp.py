@@ -56,7 +56,7 @@ class PessimisticGP:
     underlying scikit-learn regressor (fitted to ``(y - level) / scale``).
 
     The level is capped at min(y) + ``level_cap`` x the range of y (``level_cap=None``: the uncapped level of
-    the paper and of versions before 1.1.0). A level far above every training model must be bridged by a
+    versions before 1.1.0; the paper uses the cap, Section 3.8). A level far above every training model must be bridged by a
     broad bump: the fitted length scales then exceed the box, the mean never returns to the level inside it,
     and the minimum is a small ripple on the bump, so errors in the bump's shape appear as dips below the
     minimum far from every model. See ``docs/constants.md``.
@@ -104,7 +104,7 @@ def noise_var(gp: PessimisticGP) -> float:
 
 def feasibility_gp(table: pd.DataFrame, space: ParameterSpace, seed: int, feasible_factor: float = 10.0,
                    max_train: int = 2000, n_box: int = 20000):
-    """The feasibility GP of Section 3.5 of the paper: a squared-exponential GP on log10(chi2 - min + 20) of all models
+    """The feasibility GP of Section 3.6 of the paper: a squared-exponential GP on log10(chi2 - min + 20) of all models
     (failed ones at the worst value seen; above ``max_train`` models, the 300 lowest plus a random sample of
     the rest), and the hopelessness threshold: ``feasible_factor`` x the median Delta chi2 that this GP
     predicts over the whole box. A box median, not the median of the models run, keeps the threshold from
@@ -130,16 +130,21 @@ def feasibility_gp(table: pd.DataFrame, space: ParameterSpace, seed: int, feasib
 
 def fit_clipped(X, train: pd.DataFrame, usable: pd.DataFrame, space: ParameterSpace, level: float, seed: int,
                 kernel: str = "matern52", clip: bool = True, level_cap: float | None = 10.0,
-                n_iter: int = 3) -> PessimisticGP:
+                n_iter: int = 3, window_top: float | None = None) -> PessimisticGP:
     """A :class:`PessimisticGP` on the training models (``X``, the rows of ``train``). With ``clip=True``, the
     other ``usable`` models (above the training window, or beyond the training cap) that the GP predicts below
-    the training set's top are added at that top, the ceiling, and the GP refitted (up to ``n_iter`` times).
+    min(their chi2, ceiling) are added at that value and the GP refitted (up to ``n_iter`` times). The ceiling is
+    ``window_top`` (chi2_min + train_window x scatter), or the training set's top if that is higher. The ceiling
+    must not be the training set's top alone: when the training cap binds, that top falls toward the minimum as
+    models gather there (NGC 4751, round 6: chi2_min + 32 against a window top of + 400), every model above it
+    enters at it, and the GP becomes a plateau low enough to take the tempered weight (62% at M_BH < 1.5e9, where
+    every model measured at least + 26). Since 1.2.1; in 1.2.0 the ceiling was the training set's top.
 
     Dropped, the models outside the window cannot stop the GP from extending the valley into a gap they
     surround: an NGC 4751 campaign put chi2_min + 3 between three models measured at chi2_min + 1068-1205.
     Only the models the fit contradicts are added, since all of them, clipped, make the GP fit a flat plateau
     around the valley, and the kink at its edge inflates the fitted scatter. ``clip=False``: the behavior of
-    the paper and of versions before 1.2.0. The GP carries ``.ceiling`` (None without clipping) and
+    versions before 1.2.0. The paper (Section 3.8) clips at the training set's top, as 1.2.0 did. The GP carries ``.ceiling`` (None without clipping) and
     ``.n_clipped``. See ``docs/constants.md``.
     """
     y = train["chi2"].values
@@ -148,15 +153,16 @@ def fit_clipped(X, train: pd.DataFrame, usable: pd.DataFrame, space: ParameterSp
     rest = usable.loc[~usable.index.isin(train.index)]
     if not clip or not len(rest):
         return gp
-    ceiling = gp.ceiling = float(y.max())
+    ceiling = gp.ceiling = max(float(y.max()), window_top if window_top is not None else -np.inf)
     Xr = space.to_unit(rest)
+    yr = np.minimum(rest["chi2"].values, ceiling)
     added = np.zeros(len(rest), bool)
     for _ in range(n_iter):
-        new = ~added & (gp.predict(Xr) < ceiling)
+        new = ~added & (gp.predict(Xr) < yr)
         if not new.any():
             break
         added |= new
-        gp = PessimisticGP(np.vstack([X, Xr[added]]), np.concatenate([y, np.full(int(added.sum()), ceiling)]),
+        gp = PessimisticGP(np.vstack([X, Xr[added]]), np.concatenate([y, yr[added]]),
                            level, space.dim, seed, kernel, level_cap=level_cap)
         gp.ceiling, gp.n_clipped = ceiling, int(added.sum())
     return gp

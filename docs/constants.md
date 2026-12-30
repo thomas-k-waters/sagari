@@ -2,7 +2,7 @@
 
 The [settings](configuration.md) are the choices a user is expected to make. Below them, the method uses a number
 of fixed constants. Each one is a keyword argument of the function named in the table, so it can be changed for
-an experiment, but the values here are the ones used in the paper (Waters & Gültekin 2026). All distances are in
+an experiment, but the values here are the ones used in the paper (Waters & Gültekin 2026, arXiv:2612.33590). All distances are in
 the unit cube, and σ_χ² is the model-to-model scatter fitted by the surrogate's nugget.
 
 ## Surrogates
@@ -23,9 +23,9 @@ the unit cube, and σ_χ² is the model-to-model scatter fitted by the surrogate
 | --- | --- | --- | --- |
 | uniform candidates | 5000 | `propose_round` (`n_candidates`) | spacing of ~0.1 in four dimensions: enough to find the broad structure of EI everywhere |
 | local candidates | 4000, Gaussian perturbations of widths 0.01, 0.03, 0.08 around the 20 models with the lowest predicted χ² | `propose_round` (`n_local_candidates`, `local_scales`) | resolve minima narrower than the uniform spacing, at three scales so that both a narrow valley and its surroundings are covered |
-| minimum separation within a round | 0.04 | `propose_round` (`min_separation`) | spreads a round over the high-EI region instead of stacking it at one optimum. Models closer than ~0.05 have partly correlated scatter (paper, Appendix B), so packing them more tightly adds little independent information |
+| minimum separation within a round | 0.04 | `propose_round` (`min_separation`) | spreads a round over the high-EI region instead of stacking it at one optimum. Models closer than about 0.04 have partly correlated scatter (paper, Section 3.5; the measurement is in a companion paper in preparation), so packing them more tightly adds little independent information |
 | isolated low models | up to 2 models within 2σ_χ² of the best with no neighbor within 0.1 | `propose_round` (`verify_max`, `support_ok`) | a real narrow minimum stays low in its neighbors; a model low only by scatter does not |
-| confirmation step | ±0.03 along each axis (2d models per isolated model) | `propose_round` (`verify_step`) | close enough to sample the same minimum. At this distance the scatter of neighbors is still partly correlated, which makes the check somewhat weaker than it would be for independent values (paper, Appendix B) |
+| confirmation step | ±0.03 along each axis (2d models per isolated model) | `propose_round` (`verify_step`) | close enough to sample the same minimum. At this distance the scatter of neighbors is still partly correlated, which makes the check somewhat weaker than it would be for independent values |
 
 ## Stopping rule and monitoring
 
@@ -49,15 +49,15 @@ the unit cube, and σ_χ² is the model-to-model scatter fitted by the surrogate
 | constant | value | where | why |
 | --- | --- | --- | --- |
 | support cut | posterior set to zero where the latent sd exceeds 2σ_χ² | `posterior.support_cap` | the surrogate can extrapolate low values into empty regions, and a sampler would settle there |
-| sampler | 32 walkers, 25000 steps, first 5000 discarded, every 5th kept | `posterior.run_emcee` | the settings of the paper. Check the chains of a new problem as for any MCMC |
+| sampler | 32 walkers, 25000 steps, first 5000 discarded, every 5th kept | `posterior.run_emcee` | the settings of the original analysis code. Check the chains of a new problem as for any MCMC |
 | surrogate-marginalized posterior | 2000 joint draws of the latent error at 3000 posterior samples | `posterior.surface_draws` | enough draws for the quantiles to be stable; the subsample keeps the covariance matrix tractable. Check the effective sample size of the reweighted draws (`posterior.reweight`) |
 
 ## The training cap of the monitoring surrogate
 
 The monitoring surrogate of the search, which decides when the search stops, is fitted to at most
-`estimate.n_train_cap` models. The paper (and version 1.0.0) used 300. Once a search has placed several hundred
+`estimate.n_train_cap` models. The paper's search (and version 1.0.0) used 300. Once a search has placed several hundred
 models in one basin, the 300 lowest span only a narrow range of χ², the surrogate loses the walls of the basin,
-and its minimum can drift (paper, Section 4.1). On the paper's two-basin benchmark, the estimate fitted with a cap
+and its minimum can drift (paper, Section 3.9). On the paper's two-basin benchmark (Section 4.1), the estimate fitted with a cap
 of 1000 was better at every budget from 384 models on, and for M86 the two caps gave the same stopping decisions.
 The cost is negligible next to that of the models (a few seconds more per round), so since version 1.0.1 the
 default is 1000. To reproduce the paper's campaigns exactly, set `estimate: {n_train_cap: 300}`.
@@ -83,8 +83,9 @@ running to the box edge. The value 10 is a compromise:
   fit too small a scatter more often, and their error-bar predictions become overconfident.
 - For M86 v5 the profile ranges change by less than 2%.
 
-To reproduce the paper, set `estimate: {level_cap: null}` and `errorbars: {level_cap: null}` in a campaign, or pass
-`level_cap=None` to `smoothed_estimate`, `inference_gp`, `errorbar_round` or `PessimisticGP`.
+The paper uses this cap (Section 3.8). To reproduce versions before 1.1.0, set `estimate: {level_cap: null}` and
+`errorbars: {level_cap: null}` in a campaign, or pass `level_cap=None` to `smoothed_estimate`, `inference_gp`,
+`errorbar_round` or `PessimisticGP`.
 
 ## The models outside the training window
 
@@ -99,6 +100,11 @@ the window were predicted below it, one measured at +1105 at +87.
 
 Since version 1.2.0 (`gp.fit_clipped`), the surrogate is fitted as before, and the models outside the training
 set that it predicts below the training set's top are added at that top and the GP refitted, up to three times.
+Since version 1.2.1 the ceiling is the window top (χ²_min + 30 σ_χ²), or the training set's top if that is higher,
+and each model enters at the lower of its χ² and the ceiling. When the training cap binds, the training set's top
+falls toward the minimum as models gather there (NGC 4751, round 6: χ²_min + 32 against a window top of + 400).
+Every model above it then entered at it, and the GP became a plateau low enough to take the tempered weight (62% at
+M_BH < 1.5 × 10⁹, where every model measured at least + 26).
 For the same NGC 4751 models 42 models are added, the fitted scatter is 14.9 (13.8 before), the length scales are
 unchanged, no model outside the window is predicted more than 5 σ_χ² below its top, and the profiles have a
 single valley. Only the contradicted models are added: adding all of them, clipped, makes the GP fit a flat
@@ -107,5 +113,6 @@ plateau around the valley, and the kink at its edge inflates the fitted scatter 
 The models are clipped, not entered at their measured χ², because the window exists to keep the fit away from the
 steep walls. A clipped model says only "at least the window top", which is all the surrogate needs to know.
 
-To reproduce the paper or earlier versions, set `estimate: {clip_window: false}` and `errorbars: {clip_window:
+The paper (Section 3.8) adds the contradicted models at the highest χ² of the window's models, as version 1.2.0
+did. To reproduce that step exactly, use version 1.2.0. To reproduce versions before 1.2.0, set `estimate: {clip_window: false}` and `errorbars: {clip_window:
 false}`, or pass `clip_window=False` to `smoothed_estimate`, `inference_gp` or `errorbar_round`.

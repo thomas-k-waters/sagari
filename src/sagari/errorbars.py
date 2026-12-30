@@ -1,4 +1,4 @@
-"""Error-bar rounds and the inference surrogate (Section 3.7 of the paper).
+"""Error-bar rounds and the inference surrogate (Section 3.9 of the paper).
 
 The stopping rule says when the search has found the solution, not when the intervals are resolved:
 Expected Improvement concentrates models at the minimum. After the search, error-bar rounds spread models
@@ -27,8 +27,8 @@ def inference_gp(table: pd.DataFrame, space, seed: int = DEFAULT_SEED, kernel: s
                  train_window: float | None = 30.0, n_train_cap: int = 1000, feasible_factor: float = 10.0,
                  auto_window: bool = False, level_cap: float | None = 10.0, clip_window: bool = True):
     """The surrogate of the error-bar rounds and of the final inference: the monitoring GP (pessimistic prior
-    at the feasibility threshold, capped by ``level_cap`` as in :class:`sagari.gp.PessimisticGP`, None in the
-    paper; nugget for the scatter) fitted to the models below the threshold and inside the training window, at
+    at the feasibility threshold, capped by ``level_cap`` as in :class:`sagari.gp.PessimisticGP`, None before
+    1.1.0; nugget for the scatter) fitted to the models below the threshold and inside the training window, at
     most ``n_train_cap`` of them (raise the cap so that the window decides).
 
     ``auto_window=True`` instead takes the widest window whose fitted scatter matches the leave-one-out rms
@@ -54,10 +54,11 @@ def inference_gp(table: pd.DataFrame, space, seed: int = DEFAULT_SEED, kernel: s
             return gp, chi2_min, thr
     best = usable.nsmallest(min(n_train_cap, len(usable)), "chi2")
     X = space.to_unit(best)
-    keep, _ = training_window(X, best["chi2"].values, dim, seed, train_window, kernel)
+    keep, win_scatter = training_window(X, best["chi2"].values, dim, seed, train_window, kernel)
+    top = float(best["chi2"].min() + train_window * max(win_scatter, 1.0)) if win_scatter is not None else None
     X, best = X[keep], best[keep]
     gp = fit_clipped(X, best, usable, space, chi2_min + thr, seed, kernel,
-                     clip=clip_window and train_window is not None, level_cap=level_cap)
+                     clip=clip_window and train_window is not None, level_cap=level_cap, window_top=top)
     return gp, chi2_min, thr
 
 
@@ -134,8 +135,11 @@ def profile_point(gp, j: int, uj: float, dim: int, rng, n_rand: int = 4000, n_to
     return U[k], float(m[k]), float(s[k])
 
 
-def gp_profiles(gp, space, seed: int = 0, n_grid: int = 25, levels: tuple = (4.0, 10.0)) -> dict:
-    """Profile of the surrogate along each free parameter on ``n_grid`` values of its unit coordinate, with
+def gp_profiles(gp, space, seed: int = 0, n_grid: int = 25, levels: tuple = (4.0, 10.0), n_fine: int = 41) -> dict:
+    """Profile of the surrogate along each free parameter on ``n_grid`` values of its unit coordinate, refined by
+    ``n_fine`` values between the grid values on either side of the range within the largest level (since 1.2.1:
+    25 grid values are 0.083 dex in M_BH over 1e8-1e10, wider than the Delta chi2 <= 4 range of NGC 4751, where the
+    grid alone gave ranges up to half as wide and a minimum 0.1-1 too high), with
     the latent sd (predictive sd with the scatter removed). For each Delta chi2 level, the range within that
     level of the minimum (linear interpolation between grid values), the latent sd at its ends, and whether
     an end is a box bound.
@@ -149,25 +153,46 @@ def gp_profiles(gp, space, seed: int = 0, n_grid: int = 25, levels: tuple = (4.0
     rng = np.random.default_rng([seed, 2718])
     nv = noise_var(gp)
     grid = np.linspace(0.0, 1.0, n_grid)
+    sup_max = 2.0 * np.sqrt(nv)
+
+    def zero(prof):
+        supported = [v["mu"][v["sd_latent"] <= sup_max] for v in prof.values()]
+        return min((float(x.min()) for x in supported if len(x)), default=min(float(v["mu"].min()) for v in prof.values()))
+
+    def run(j, us):
+        pts = [profile_point(gp, j, g, dim, rng) for g in us]
+        return (np.array([x[1] for x in pts]), np.sqrt(np.maximum(np.array([x[2] for x in pts]) ** 2 - nv, 0.0)),
+                np.array([x[0] for x in pts]).reshape(len(us), dim))
+
     prof = {}
     for j, p in enumerate(space.free_params):
-        pts = [profile_point(gp, j, g, dim, rng) for g in grid]
-        mu = np.array([x[1] for x in pts])
-        lat = np.sqrt(np.maximum(np.array([x[2] for x in pts]) ** 2 - nv, 0.0))
-        prof[p] = dict(u=grid, mu=mu, sd_latent=lat, path=np.array([x[0] for x in pts]))
-    sup_max = 2.0 * np.sqrt(nv)
-    supported = [v["mu"][v["sd_latent"] <= sup_max] for v in prof.values()]
-    mu_min = min((float(x.min()) for x in supported if len(x)), default=min(float(v["mu"].min()) for v in prof.values()))
+        mu, lat, path = run(j, grid)
+        prof[p] = dict(u=grid, mu=mu, sd_latent=lat, path=path)
+    if n_fine > 0:                      # after the whole grid, so the grid values do not depend on n_fine
+        mu0, top = zero(prof), max(levels)
+        for j, p in enumerate(space.free_params):
+            v = prof[p]
+            inside = np.where(v["mu"] - mu0 <= top)[0]
+            if not len(inside):
+                inside = np.array([int(np.argmin(v["mu"]))])
+            us = np.linspace(grid[max(inside[0] - 1, 0)], grid[min(inside[-1] + 1, n_grid - 1)], n_fine + 2)[1:-1]
+            us = us[np.abs(us[:, None] - grid[None, :]).min(axis=1) > 1e-9]
+            mu, lat, path = run(j, us)
+            o = np.argsort(np.concatenate([grid, us]), kind="stable")
+            prof[p] = dict(u=np.concatenate([grid, us])[o], mu=np.concatenate([v["mu"], mu])[o],
+                           sd_latent=np.concatenate([v["sd_latent"], lat])[o], path=np.vstack([v["path"], path])[o])
+    mu_min = zero(prof)
     dips = [(p, float(v["mu"][k]), float(v["sd_latent"][k])) for p, v in prof.items()
-            for k in range(len(grid)) if v["sd_latent"][k] > sup_max and v["mu"][k] < mu_min - 2.0 * np.sqrt(nv)]
+            for k in range(len(v["u"])) if v["sd_latent"][k] > sup_max and v["mu"][k] < mu_min - 2.0 * np.sqrt(nv)]
     out = {"mu_min": mu_min, "noise": float(np.sqrt(nv)), "levels": list(levels), "params": {},
            "unsupported_dips": [dict(param=p, dchi2=round(m - mu_min, 1), sd_latent=round(sd, 1))
                                 for p, m, sd in dips[:8]]}
-    values = space.from_unit(np.outer(grid, np.ones(dim)))
     for j, p in enumerate(space.free_params):
         v = prof[p]
+        grid = v["u"]
         d = v["mu"] - mu_min
-        rec = {"value": [float(x) for x in values[p].values], "dchi2": [float(x) for x in d],
+        values = space.from_unit(np.outer(grid, np.ones(dim)))
+        rec = {"u": [float(x) for x in grid], "value": [float(x) for x in values[p].values], "dchi2": [float(x) for x in d],
                "sd_latent": [float(x) for x in v["sd_latent"]], "path": v["path"].tolist(), "edges": {}}
         for D in levels:
             inside = np.where(d <= D)[0]
@@ -256,7 +281,7 @@ def errorbar_round(table: pd.DataFrame, space, n_new: int, seed: int = DEFAULT_S
         rng = np.random.default_rng([seed, 4711, len(table)])
         for j, p in enumerate(space.free_params):
             d = np.array(prof["params"][p]["dchi2"])
-            grid = np.linspace(0.0, 1.0, len(d))
+            grid = np.array(prof["params"][p]["u"])
             inside = grid[d <= level] if (d <= level).any() else grid[[int(np.argmin(d))]]
             lo, hi = inside.min(), inside.max()
             pad = 0.15 * (hi - lo) + 0.02

@@ -26,7 +26,7 @@ def test_errorbar_round_predicts_its_models():
 
 def test_pessimistic_level_cap():
     """The prior level is capped at min + level_cap x the training range; a level below the cap, or
-    level_cap=None (the paper), is kept."""
+    level_cap=None (before 1.1.0), is kept."""
     rng = np.random.default_rng(5)
     X, y = rng.random((40, 2)), 900 + 300 * rng.random(40)
     assert PessimisticGP(X, y, 40000.0, 2, 1).level == y.min() + 10 * np.ptp(y)

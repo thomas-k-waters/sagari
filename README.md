@@ -20,7 +20,7 @@ models** than the original campaigns.
 It is the method of
 
 > Waters & Gültekin (2026), *Schwarzschild Orbit-library Modeling with an Order of Magnitude Fewer Models:
-> Adaptive Gaussian-process Sampling and a Case Study of M 86*
+> Adaptive Gaussian-process Sampling*, [arXiv:2612.33590](https://arxiv.org/abs/2612.33590)
 
 and reproduces the code used there exactly ([details](#fidelity-to-the-paper)).
 
@@ -91,7 +91,8 @@ Failed models are written as `chi2 = nan` and kept: the search learns to avoid w
 5. **Posterior**: MCMC on the final surrogate where models constrain it, averaged over the surrogate's own
    uncertainty, plus Δχ² profile intervals.
 
-The defaults are the settings adopted and validated in the paper.
+The defaults are the settings adopted and validated in the paper, with the exceptions listed in the documentation
+(Configuration).
 
 ## Example notebooks
 
@@ -109,15 +110,15 @@ The package is a port of the campaign code used in the paper, not a reimplementa
 - `tests/test_parity.py` runs the original code and the package side by side and requires identical output at
   every stage (needs the original code; see the docs).
 - `tests/test_golden.py` checks the same outputs against a fixture written by the original code, and runs anywhere.
-- Replays of the paper's NGC 5102 and NGC 3258 campaigns, and its two-basin benchmark
-  (`benchmarks/two_basin.py`), are reproduced model for model.
+- The paper's two-basin benchmark (`benchmarks/two_basin.py`) is reproduced trial for trial, and replays of
+  the original code on the archived NGC 5102 and NGC 3258 grids are reproduced model for model.
 
 Exact repetition from a seed also needs the same library versions and the same number of linear-algebra threads
 (`OMP_NUM_THREADS=1`).
 
 ## Citing
 
-Please cite Waters & Gültekin (2026) and the software, archived on Zenodo: [10.5281/zenodo.23386326](https://doi.org/10.5281/zenodo.23386326) (all versions; each release also has its own DOI on that page). See `CITATION.cff`.
+Please cite Waters & Gültekin (2026, [arXiv:2612.33590](https://arxiv.org/abs/2612.33590)) and the software, archived on Zenodo: [10.5281/zenodo.23386326](https://doi.org/10.5281/zenodo.23386326) (all versions; each release also has its own DOI on that page). See `CITATION.cff`.
 
 ## License
 

@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.2.1 (2026-12-30)
+
+Two changes that the campaign code of the NGC 4751 analysis had and 1.2.0 lacked. With them, the parity tests pass
+against that code at every stage (they failed at the monitoring estimate, the error-bar round and the posterior).
+
+- **Fix: the clipped models could flatten the surrogate when the training cap binds.** `gp.fit_clipped` added the
+  contradicted models at the training set's top. When the training cap binds, that top falls toward the minimum as
+  models gather there (NGC 4751, round 6: χ²_min + 32 against a window top of + 400). Every model above it then
+  entered at it, and the GP became a plateau low enough to take the tempered weight (62% at M_BH < 1.5e9, where
+  every model measured at least + 26). The ceiling is now the window top (χ²_min + train_window × σ_χ²), or the
+  training set's top if that is higher, and each model enters at the lower of its χ² and the ceiling. New keyword
+  `window_top` of `fit_clipped`. `smoothed_estimate` and `inference_gp` pass it.
+- **Fix: the profiles of the error-bar rounds were coarser than narrow ranges.** `gp_profiles` evaluated 25 values
+  of each unit coordinate, which is 0.083 dex in M_BH over 1e8–1e10. That is wider than the Δχ² ≤ 4 range of NGC 4751, where
+  the grid alone gave ranges up to half as wide and a minimum 0.1–1 too high. It now adds `n_fine` (41) values
+  between the grid values on either side of the range within the largest level. Each parameter's record carries
+  its unit coordinates (`"u"`), and `errorbar_round` places its profile models on them.
+- **Documentation: the paper is now on arXiv** (Waters & Gültekin 2026, arXiv:2612.33590). `CITATION.cff`,
+  `docs/citing.md`, the README, the documentation index and the package docstring cite it, and `pyproject.toml`
+  links it. Every statement about the paper now matches the posted version:
+  - Section numbers: the feasibility GP is Section 3.6, the stopping rule 3.8, the error-bar rounds 3.9, the
+    posterior 3.10, and the benchmark definition Appendix A.
+  - The paper uses the prior-level cap of 1.1.0, so the docs no longer list it as a difference.
+  - The paper clips the out-of-window models at the training set's top, as 1.2.0 did. The ceiling of 1.2.1 is
+    listed as a difference.
+  - The paper's reruns of NGC 5102 and NGC 3258 computed every model anew. They stopped the search at 640 models
+    and took 896 and 768 in total, with `errorbars.sd_tol` raised to 4. The archive replays are now attributed to
+    the original code.
+  - The M 86 campaign is in a companion paper in preparation.
+
 ## 1.2.0 (2026-11-04)
 
 - **Fix: the monitoring and inference surrogates could put a false basin between models far above the minimum.**

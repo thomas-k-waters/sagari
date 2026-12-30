@@ -101,8 +101,7 @@ d = c.next_round("results.csv")        # a DataFrame, also written to rounds/rou
 ## Changing course
 
 - **Narrow the box**: edit the bounds in `campaign.yaml`. Models outside the new box stay in the count but leave
-  every fit, and the monitoring history is recomputed for the new box. (In the paper the floor on the stellar
-  M/L was raised mid-campaign this way.)
+  every fit, and the monitoring history is recomputed for the new box.
 - **Force a round type**: `sagari next ... --phase errorbar` (or `search`).
 - **More error-bar rounds**: raise `errorbars.max_rounds` in `campaign.yaml`.
 - **Restart cleanly**: a new directory. Two campaigns with the same seed and box propose the same global points,

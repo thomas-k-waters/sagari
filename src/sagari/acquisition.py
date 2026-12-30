@@ -108,7 +108,7 @@ def propose_round(
         For up to ``verify_max`` models within 2 sigma_chi2 of the best with no other model within
         ``support_ok``, add the 2 x dim points +-``verify_step`` away along each axis. With
         ``noise_diagnostic=False`` the band is twice the sd of the 20 lowest chi2 instead of 2 sigma_chi2
-        (as in the paper's replays and benchmark).
+        (as in the paper's benchmark and the archive replays of the original code).
     incumbent
         ``"predicted"``: the lowest value the GP predicts at an evaluated model (Section 3.5);
         ``"raw"``: the lowest chi2 (correct only for noiseless evaluations).

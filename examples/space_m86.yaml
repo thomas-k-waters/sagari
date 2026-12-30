@@ -1,4 +1,4 @@
-# The search space of the M 86 campaign of Waters & Gultekin (2026), extinction-corrected bounds.
+# The search space of the M 86 campaign (Waters & Gultekin, in prep.), extinction-corrected bounds.
 # Free parameters have bounds (and optionally scale: log); fixed ones have a value.
 name: M86
 parameters:

@@ -1,8 +1,8 @@
 # FAQ and troubleshooting
 
 **How many models will a campaign take?**
-For four parameters the paper's replays took 512–896 models for the search and about 1000–1300 in total,
-including three error-bar rounds and a separate campaign without a black hole. The search stops when the answer
+For four parameters the paper's reruns of NGC 5102 and NGC 3258 met the stopping rule after 640 models and took
+896 and 768 models in total, respectively, including the error-bar rounds. The search stops when the answer
 settles, so easy problems stop at the earliest round the rule allows (two refinement rounds).
 
 **`only N finite models -- too few to fit a d-D Gaussian process`**
@@ -18,7 +18,7 @@ Yes: any objective that behaves like χ² (lower is better, differences of a few
 $-2\ln L$. Δχ² thresholds such as the training window and the error-bar levels are on that scale.
 
 **How many parameters can it handle?**
-It was validated in four dimensions (and three, for the campaign without a black hole). Nothing in the code is
+It was validated in four dimensions. Nothing in the code is
 specific to four, and the GP cost grows with the number of training models rather than the dimension, but higher
 dimensions have not been tested. Scale the initial design with the dimension ([Configuration](configuration.md))
 and check the out-of-sample test of the error-bar rounds.
@@ -33,8 +33,8 @@ Usually a watched parameter is unconstrained (its range keeps moving across the 
 out of `converge_on`. `stop.max_rounds` ends the search in any case.
 
 **The error-bar rounds never declare themselves done.**
-This happens on surfaces whose scatter grows away from the minimum: the paper's NGC 5102 replays never fired
-the rule, and the paper followed a fixed three rounds. `errorbars.max_rounds` (default 3) ends them. The
+This happens on surfaces whose scatter grows away from the minimum. In the paper's NGC 5102 rerun the latent sd at
+the Δχ² = 10 ends stayed between about 3.5 and 5, and the paper raised the threshold to 4 (`errorbars.sd_tol`). `errorbars.max_rounds` (default 3) ends them. The
 out-of-sample rms in `status` tells you whether the surrogate can be trusted regardless.
 
 **Can I reuse models from an earlier campaign?**

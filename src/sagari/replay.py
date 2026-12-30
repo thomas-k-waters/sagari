@@ -1,4 +1,5 @@
-"""Replaying a campaign on an archive of already-evaluated models (Section 4.1 of the paper).
+"""Replaying a campaign on an archive of already-evaluated models (a test of the original code; the reruns of
+Section 4.2 of the paper computed every model anew).
 
 Each proposed point is snapped to the nearest archived model in min-max-scaled space and returns that
 model's real chi2 (failed models as failures), so no interpolated value enters the loop. Several proposals can

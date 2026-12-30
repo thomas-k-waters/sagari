@@ -2,7 +2,7 @@
 
 A campaign is a sequence of **rounds**. Each round is a batch of parameter sets evaluated together, typically
 as one job array, so wall-clock time is set by the number of rounds, not the number of models. The full
-description, with the failures that motivated each choice, is Section 3 of Waters & Gültekin (2026).
+description, with the failures that motivated each choice, is Section 3 of Waters & Gültekin (2026, [arXiv:2612.33590](https://arxiv.org/abs/2612.33590)).
 
 ## The problem: an expensive, noisy χ²
 

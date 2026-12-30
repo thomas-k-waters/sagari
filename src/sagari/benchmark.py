@@ -1,6 +1,6 @@
-"""The synthetic two-basin objective of Appendix B of the paper.
+"""The synthetic two-basin objective of Appendix A of the paper.
 
-An analytic chi2 in the four parameters of the M 86 pilot campaign (Upsilon and v_c on linear axes, M_BH and
+An analytic chi2 in the four parameters of the pilot search of the paper, Appendix A (Upsilon and v_c on linear axes, M_BH and
 r_c on logarithmic ones): a broad, shallow basin and a narrow, tilted one deeper by 50, with Gaussian scatter
 of sd 47 per model, the scatter fitted to the pilot. Optionally a region of failed and very-high-chi2 models
 (``hopeless=True``): the 15% of the box with u_Upsilon > 0.7 and u_v > 0.5, where 15% of models fail.

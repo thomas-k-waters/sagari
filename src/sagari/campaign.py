@@ -49,8 +49,8 @@ DEFAULTS = {
     "converge_on": None,            # parameters the stopping rule watches (default: all free)
     "stop": {"frac": 0.2, "patience": 1, "min_rounds": 2, "max_rounds": 20},
     "sampler": {"kernel": "matern52", "train_window": 30.0, "global_fraction": 0.35},
-    # n_train_cap: 300 in the paper (v1.0.0); level_cap: None in the paper (before v1.1.0); clip_window: False in
-    # the paper (before v1.2.0); see docs/constants.md
+    # n_train_cap: 300 in the paper's search (v1.0.0); level_cap: None before v1.1.0; clip_window: False before
+    # v1.2.0 (the paper clips at the training set's top, as v1.2.0 did); see docs/constants.md
     "estimate": {"n_train_cap": 1000, "level_cap": 10.0, "clip_window": True},
     "errorbars": {"n_round": 128, "n_profile": 7, "n_train_cap": 1000, "level_cap": 10.0, "clip_window": True,
                   "sd_tol": 3.0, "frac": 0.2, "levels": [4.0, 10.0], "max_rounds": 3, "auto_window": False},
@@ -114,8 +114,8 @@ class Campaign:
         Settings (defaults are those of the paper): ``seed``, ``n_initial`` (256), ``n_round`` (128),
         ``converge_on`` (list of parameters; default all free), ``stop`` (``frac`` 0.2, ``patience`` 1,
         ``min_rounds`` 2, ``max_rounds`` 20), ``sampler`` (keyword arguments of
-        :func:`sagari.propose_round`), ``estimate`` (``n_train_cap`` 1000, the paper used 300; ``level_cap`` 10,
-        the paper used None; ``clip_window`` True, the paper used False), ``errorbars`` (``n_round`` 128,
+        :func:`sagari.propose_round`), ``estimate`` (``n_train_cap`` 1000, the paper's search used 300; ``level_cap`` 10;
+        ``clip_window`` True), ``errorbars`` (``n_round`` 128,
         ``n_profile`` 7, ``n_train_cap`` 1000, ``level_cap`` 10, ``clip_window`` True, ``sd_tol`` 3, ``frac`` 0.2,
         ``levels`` [4, 10], ``max_rounds`` 3, ``auto_window`` False).
         """

@@ -1,4 +1,4 @@
-"""Constraints from the final surrogate (Section 6.4 of the paper).
+"""Constraints from the final surrogate (Section 3.10 of the paper).
 
 The posterior is sampled on the inference surrogate's mean, p(theta) ~ exp(-mu/2), with priors uniform over
 the unit cube (log-uniform on logarithmic axes) and the posterior set to zero wherever the surrogate's latent
@@ -254,7 +254,7 @@ def surface_draws(gp, samples_unit, n_sub: int = 3000, n_latent: int = 2000, n_r
 
 
 def _cholesky(cov):
-    """Cholesky factor of a latent covariance with a jitter of 1e-6 x its mean variance (the paper's value),
+    """Cholesky factor of a latent covariance with a jitter of 1e-6 x its mean variance (the original code's value),
     raised tenfold until the factorization succeeds: posterior samples crowded far closer together than
     the kernel's length scales make the matrix numerically singular."""
     scale = np.mean(np.diag(cov))
@@ -318,8 +318,8 @@ def profile_interval_bootstrap(gp, space, prof: dict, params, level: float = 1.0
     refits of the surrogate (each training model's chi2 replaced by the surrogate mean there plus a draw from
     N(0, sigma_chi2^2), hyperparameters fixed), each with its own minimum and its own profile of each
     parameter in ``params`` (15 values over the region where the fiducial profile ``prof`` is within
-    ``zoom_dchi2``, padded by 0.03). Returns one row per refit with ``<param>_lo`` and ``<param>_hi``; the
-    paper quotes the 16th percentile of the lower ends and the 84th of the upper ends.
+    ``zoom_dchi2``, padded by 0.03). Returns one row per refit with ``<param>_lo`` and ``<param>_hi``; quote the
+    16th percentile of the lower ends and the 84th of the upper ends.
     """
     from sklearn.gaussian_process import GaussianProcessRegressor
     space = as_space(space)
