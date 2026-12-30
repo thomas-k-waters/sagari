@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: "SAGARI: Schwarzschild Adaptive Gaussian-process Acquisition, Refinement, and Inference"
-message: "If you use this software, please cite the paper below and the software."
+message: "If you use this software, please cite the paper (Waters & Gültekin 2026, arXiv:2612.33590, doi:10.48550/arXiv.2612.33590) and the software."
 type: software
 authors:
   - family-names: Waters
